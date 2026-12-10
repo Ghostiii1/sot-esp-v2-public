@@ -1,6 +1,6 @@
 # KDU
-[![Build status](https://img.shields.io/appveyor/build/hfiref0x/kdu?logo=appveyor)](https://ci.appveyor.com/project/hfiref0x/kdu)
-[![Visitors](https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2Fhfiref0x%2Fkdu&countColor=%23263759&style=flat)](https://visitorbadge.io/status?path=https%3A%2F%2Fgithub.com%2Fhfiref0x%2Fkdu)
+
+
 
 ## Kernel Driver Utility
 
@@ -66,7 +66,7 @@ Example:
 
 Run on Windows 11 24H2*
 
-<img src="https://raw.githubusercontent.com/hfiref0x/kdu/master/Help/kdu5.png" width="600" />
+
 
 Run on Windows 10 20H2*
 
