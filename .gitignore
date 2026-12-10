@@ -1,0 +1,57 @@
+# CMake / MSBuild Outputs
+sot_esp/build/
+sot_esp/driver/build/
+kernel_loaders/KDU_src/KDU-1.5.0/Source/Hamakaze/output/
+kernel_loaders/KDU_src/KDU-1.5.0/Source/Taigei/output/
+kernel_loaders/KDU_src/KDU-1.5.0/Source/Tanikaze/output/
+
+# Compile artefacts (falls jemand mal direkt ins projekt baut)
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.suo
+*.user
+*.sdf
+*.opensdf
+*.vcxproj.filters.user
+
+# Visual Studio metadata
+.vs/
+.vscode/
+*.VC.db
+*.VC.VC.opendb
+
+# Runtime logs (werden vom overlay / loader geschrieben)
+*.log
+MASTER_RESULT.txt
+loader.log
+kdu_master.log
+eac_diagnose.log
+sot_reflection.log
+sot_ulevel_dump.log
+
+# Crash dumps
+*.dmp
+*.mdmp
+
+# Editor junk
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Screenshots / Debug-Bilder (können private Chats, Desktop-Dateien,
+# Fenster-Titel oder Rechner-Namen enthalten)
+sot_esp/*.png
+sot_esp/*.jpg
+sot_esp/*.jpeg
+sot_esp/*.gif
+sot_esp/screenshot*
+sot_esp/smoke_test*
+
+# Personal notes / scratchpads (falls du welche anlegst)
+NOTES_*.txt
+TODO_*.txt
+scratch/

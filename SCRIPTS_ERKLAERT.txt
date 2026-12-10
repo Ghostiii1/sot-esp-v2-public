@@ -1,0 +1,101 @@
+SCRIPTS + ORDNER - was ist wo und was macht es
+==============================================
+
+ORDNER-STRUKTUR
+---------------
+
+  sot_esp\                  Code (Driver + Overlay Source)
+    driver\                 sotdrv.sys Source
+    usermode\               SeaOverlay.exe Source (sdk.hpp mit allen Fixes)
+    third_party\            ImGui etc
+
+  kernel_loaders\           Loader-Tools für den Kernel-Driver
+    KDU\                    Precompiled - wird von MASTER.bat genutzt
+    KDU_src\                KDU Source zum selberbauen
+    kdmapper\               Alternativer Loader (nicht aktiv)
+
+  lies das\                 Dokumentation
+    README.txt              Für Menschen
+    AI_HANDOFF.txt          Für den Fall dass jemand das Projekt weitermacht
+                            und seine KI (Claude/GPT) drauf wirft - der Handoff
+                            gibt ihr den kompletten Stand ohne Nacherklärung.
+
+  was ein zwerg starten soll,\   Haupt-Starter
+    MASTER.bat              All-in-One: Build + Load + Start
+    BUILD_ALL.bat           Wrapper für BUILD_ALL.ps1 im Root
+
+  alt\                      Veraltete Skripte (nicht mehr genutzt, nur Referenz)
+    BUILD_PING2.bat         Alter Dumper-Injection-Build (EAC blockt den jetzt)
+    PING4_WATCH.ps1         Alter Dumper-Validierungs-Watcher
+    start_sot_esp.bat       Alter Launcher mit kdmapper statt KDU
+
+
+SKRIPTE IM PROJEKT-ROOT
+-----------------------
+
+Die wichtigen (im Alltag):
+
+  BUILD_ALL.ps1
+    Baut Driver + Overlay neu. Kein Admin nötig.
+    Wird vom MASTER.bat (im Subfolder) aufgerufen, kann auch direkt laufen.
+    Ergebnis: sotdrv.sys + SeaOverlay.exe frisch im Release-Ordner.
+
+  LOAD_ESP.bat
+    Nur Driver laden + Overlay starten. Kein Build.
+    Wartet auf SoTGame.exe, dann KDU-Provider-Schleife durch 22 Provider.
+    Braucht Admin. Nutze wenn du schon gebaut hast.
+
+  KILL_ESP.bat
+    Killt SeaOverlay.exe (und alte ping/sea_esp Prozesse).
+    IPC-Cookie reset.
+    Driver bleibt im Kernel bis Reboot (manual-mapped = kein Unload).
+    Braucht Admin. Nutze bevor du neu baust - Linker ist sonst blockiert.
+
+  RESTART_ESP.bat
+    Kill + neu starten Overlay in einem Zug. Driver bleibt.
+    Braucht Admin. Nutze wenn Overlay neu soll ohne komplett neu zu bauen.
+
+Diagnose:
+
+  CLEAN_RESTART.bat
+    Härterer Kill: Overlay + evtl. registrierte vulnerable driver services.
+    Für den Fall dass was festhängt und RESTART_ESP nicht reicht.
+    Braucht Admin.
+
+  EAC_DIAGNOSE.bat
+    Schreibt eac_diagnose.log mit: EAC-Prozesse, Driver-Status, Norton/Defender,
+    MS Driver-Blocklist, HVCI/VBS, vulnerable Driver-Rückstände, letzter KDU-Log.
+    Öffnet das Log am Ende in Notepad.
+    Nutze wenn KDU failt oder Driver nicht lädt.
+
+
+SKRIPTE IN "was ein zwerg starten soll,\"
+-----------------------------------------
+
+  MASTER.bat
+    Das All-in-One. Nacheinander:
+      1. BUILD_ALL aufrufen (baut Driver + Overlay neu)
+      2. Wartet bis SoTGame.exe läuft
+      3. Startet Overlay
+      4. Lädt sotdrv.sys via KDU (Provider 6 -> 2 -> 3 Fallback)
+    Braucht Admin. Nach Doppelklick erscheint UAC.
+    Nutze: Wenn du einmal alles frisch willst.
+
+
+ABLÄUFE
+-------
+
+  Kalt-Start:          MASTER.bat (macht alles)
+  Nur Code-Änderung:   KILL_ESP -> BUILD_ALL -> MASTER
+  Nur neu starten:     KILL_ESP -> MASTER (oder RESTART_ESP)
+  Driver-Problem:      EAC_DIAGNOSE -> Log anschauen
+
+
+WICHTIG
+-------
+
+  - sotdrv.sys ist manual-mapped. Nach einem Lauf bleibt er bis Reboot im RAM.
+    Neuer Driver-Build braucht Reboot bevor er geladen werden kann.
+  - Overlay (SeaOverlay.exe) kann jederzeit neu geladen werden.
+  - Build-Artifacts (sot_esp\build\) sind absichtlich nicht im Repo -
+    BUILD_ALL baut sie beim ersten Lauf.

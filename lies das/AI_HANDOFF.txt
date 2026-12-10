@@ -1,0 +1,127 @@
+AI HANDOFF - SoT External ESP
+Stand: 2026-12-08
+
+PROJEKT
+  External ESP für Sea of Thieves (custom UE4.27 fork, LWC doubles).
+  Kernel driver sotdrv.sys via KDU mapped (read-only MmCopyVirtualMemory
+  gegen SoTGame.exe). Overlay SeaOverlay.exe = separater Prozess,
+  ImGui+DX11, Pair über PE-Section .pl7q3b + Cookie-Magic.
+  Projekt-Ordner: sot_esp\ ist der aktive und einzige. MASTER.bat baut
+  und lädt aus sot_esp\.
+
+WAS LÄUFT
+  - Driver mapping, Pair-Handshake, Cookie-Check
+  - GWorld Sig-Scan + Deref + PersistentLevel Sanity-Check
+  - Chain Scanner (brute force) committed: gi=0x1C0, lp=0x58, pc=0x50,
+    pcm=0x340 bei aktuellem Patch
+  - POV-Read via PlayerCameraManager, world_to_screen
+  - Overlay State::Ready, HUD rendert
+  - GNames Landing RVA 0x9707D20, strukturell plausibel seit ka wann 
+    (Blocks[] Pointer in Heap-Range 0x05xxxxxxxx)
+
+WAS BROKEN IST
+  - actors = 0 (Level.Actors TArray noch nicht committed)
+  - Reflection Dumper findet 0 Class-Matches (depends on GObjects)
+  - GObjects alte Sig hat Function-Prolog getroffen (false positive),
+    aktueller Stand hängt vom Brute-Scanner ab (noch nicht getestet
+    nach dem letzten Rebuild)
+
+ROOT CAUSE DER 4 WOCHE
+  Die 10 bestehenden kSigs_GNames und kSigs_GObjects in config.hpp
+  sind generische UE4/5 Signaturen. SoT custom Branch -> keiner hat
+  getroffen, was er sollte:
+  - GNames Sig matched UTF-16 String "/Script/CoherentUIGTPlugin"
+    in .rdata
+  - GObjects Sig matched eine Function-Prolog-Instruction
+  - n=32766 war Zufall: Hi-Bytes eines Code-Page-Pointers (0x00007FFE)
+    interpretiert als int32, passed den naiven "< 10M" Check
+
+HEUTE ODER SO NEU IN sdk.hpp
+  looks_like_fnamepool(addr)
+    Rejected UTF-16 String-Landings (odd-byte=0, even-byte=ASCII Pattern).
+    Verlangt plausiblen Blocks[0] Pointer bei +0x10.
+
+  looks_like_fuobjectarray(module_base, module_size, addr)
+    Rejected Landings deren Objects* in die SoT Image Code-Range fällt
+    ODER in andere loaded DLLs zeigt (kDllZoneStart = 0x00007FF000000000).
+    Verlangt NumElements an +0x1C oder +0x24 in Range 10000..10M.
+
+  looks_like_fuobjectarray_inline(..., buf*)
+    In-Buffer Variante für den Brute-Scanner, keine Driver-Reads pro
+    Position.
+
+  bruteforce_gobjects_rva(module_base, module_size)
+    Scant das gesamte SoTGame.exe Image in 1 MB Chunks, 8-Byte aligned
+    Window, Validator auf jede Position, double-Deref-Check auf Objects
+    Pointer. ~195 Driver-Reads für das Image (2-10s).
+
+  resolve_gobjects_rva() fällt jetzt auf Bruteforce zurück, wenn keiner
+  der 10 Sigs strukturell greift.
+
+  detect_pc_via_actors_scan(uworld, module_base, module_size)
+    Range: 0x80..0x400 step 8 (war 0x98..0xD0). Fünf Validations:
+      1. TArray Invariant (Num <= Max, Num 1..50000, max_count sane)
+      2. data ptr heap-plausible (mem::plausible)
+      3. first_actor derefbar und plausible
+      4. 3-of-4 Slots dereffen zu Vtable im Module-Range
+         (Killer-Invariante gegen chunked-Array-Imposter)
+      5. ULevel.OuterPrivate (+0x8) == uworld (Strukturbestätigung)
+
+WAS NOCH BEKANNT BROKEN / OFFEN
+  Weg 2 : Outer-Walk über UObject.OuterPrivate statt Chain-Hunt.
+    Bruteforce eines einzelnen UObject -> Back-Walk zu UWorld,
+    GameInstance, LocalPlayer, PlayerController. Umgeht Chain-Offset-
+    Hunt komplett. Noch nicht implementiert.
+
+  Weg 3: PCM als Actor-Anchor. PlayerCameraManager ist ein AActor und
+    sitzt in Level.Actors. Match pcm_ptr gegen actors_data Array zum
+    Double-Check, wenn Scan was findet.
+
+  Weg 4: Multi-Level Scan. SoT hat Persistent Level + streamed Sublevels.
+    Wenn PersistentLevel.Actors leer ist -> iterate UWorld.Levels[].
+
+  SceneComponent Position nutzt cfg::kOff_Scene_RelativeLocation = 0x128.
+    Für parented Actors (Schiffe mit Root-Component am Ship-Hull) ist
+    das Local Space, nicht World. Fix: ComponentToWorld.Translation
+    (FTransform Struct, ~0x1C0 Offset vom USceneComponent, +0x20 für
+    Translation bei UE5 LWC Doubles). NOCH NICHT GEBAUT - wartet bis
+    Actors-Scan überhaupt was findet, sonst wird nix gezeichnet egal.
+
+  Pointer Encryption / VMP: SoT hat angeblich Pointer Encryption auf
+    manchen Globals. GWorld-Pfad zeigt derzeit KEIN Encryption-Signal
+    (Deref gibt plausiblen Pointer). GObjects-Pfad unklar bis Brute-
+    Scanner lief.
+
+DIAG
+  F11 toggle HUD oben rechts (dauerhaft). Zeigt gw/gn/pc/pcm RVAs,
+    aktuelle Offsets, refl hits, gobj state.
+  F9 rescan (SoT absorbiert F9 teils -> alt+tab nötig).
+  F7 raw Byte-Dump (GWorld / PC / custom addr).
+  F6 manual GObjects Dumper-Trigger.
+  F8 UE4/UE5 Layout-Toggle.
+  Reflection Log: C:\sot_reflection.log (fallback ProgramData, Public, TEMP).
+  Crash Log: %TEMP%\SeaOverlay_crash.txt.
+
+ORDNER-STRUKTUR
+  sot_esp\                        - aktives Projekt (Driver + Overlay)
+  kernel_loaders\
+    KDU\                          - precompiled kdu.exe (von MASTER genutzt)
+    KDU_src\                      - KDU Source zum selberbauen
+    kdmapper\                     - alternativer Loader (nicht von MASTER genutzt)
+
+WICHTIGE FILES
+  sot_esp\usermode\sdk.hpp        - alle Resolver, Scanner, Validators, FName
+  sot_esp\usermode\config.hpp     - Offsets, Sig-Arrays, Runtime-Flags
+  sot_esp\usermode\main.cpp       - Overlay Main-Loop, Hotkeys, HUD
+  sot_esp\usermode\esp.hpp        - Capture + Draw
+  sot_esp\usermode\memory.hpp     - Driver IPC, read/read_raw, plausible
+  sot_esp\driver\driver.cpp       - Kernel Driver (nicht anfassen ohne Reboot-Cycle)
+  MASTER.bat                      - Build + Load + Start (Admin)
+  BUILD_ALL.bat / BUILD_ALL.ps1   - nur Rebuild
+  LOAD_ESP.bat                    - Driver Load + Overlay Start, kein Build
+
+NÄCHSTER TEST
+  KILL_ESP.bat -> BUILD_ALL.bat -> MASTER.bat (alle Admin).
+  SoT ins Schiff rein, F11, HUD-Foto zu ein ki schicken ansonsten einfach merken
+  Interessant: hat gobj jetzt eine RVA ungleich 0x98d9280 oder 0 (Brute-
+  Scan gegriffen)? Hat actors > 0 (Level.Actors Scan gegriffen)?
