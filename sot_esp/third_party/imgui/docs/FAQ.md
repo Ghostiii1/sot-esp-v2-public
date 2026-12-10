@@ -295,7 +295,7 @@ TL;DR;
 
 <table>
 <tr>
-<td><img src="https://github.com/user-attachments/assets/776a8315-1164-4178-9a8c-df52e0ff28aa"></td>
+<td></td>
 <td>
 <pre lang="cpp">
 ImGui::Begin("Incorrect!");
@@ -382,7 +382,7 @@ Using a same ID ensure that associated related e.g. weither the widget is focuse
 
 <table>
 <tr>
-<td><img src="https://github.com/user-attachments/assets/2bf18756-e122-498d-bbd4-5c44bb1018d5"></td>
+<td></td>
 <td>
 <pre lang="cpp">
 // Window label has animating FPS counter
@@ -417,7 +417,7 @@ Unique IDs are implicitly built from the hash of multiple elements that identify
 
 You can use `Demo>Tools>ID Stack Tool` or call `ImGui::ShowIDStackToolWindow()`. The tool display intermediate values leading to the creation of a unique ID, making things easier to debug and understand.
 
-![Stack tool](https://user-images.githubusercontent.com/8225057/136235657-a0ea5665-dcd1-423f-9be6-dc3f8ced8f12.png)
+
 
 - Unique ID are often derived from a string label and at minimum scoped within their host window:
 ```cpp
@@ -733,7 +733,7 @@ ImGui::Dummy(ImVec2(200, 200));
 
 ImGui::End();
 ```
-![ImDrawList usage](https://raw.githubusercontent.com/wiki/ocornut/imgui/tutorials/CustomRendering01.png)
+
 
 - Refer to "Demo > Examples > Custom Rendering" in the demo window and read the code of `ShowExampleAppCustomRendering()` in `imgui_demo.cpp` from more examples.
 - To generate colors: you can use the macro `IM_COL32(255,255,255,255)` to generate them at compile time, or use `ImGui::GetColorU32(IM_COL32(255,255,255,255))` or `ImGui::GetColorU32(ImVec4(1.0f,1.0f,1.0f,1.0f))` to generate a color that is multiplied by the current value of `style.Alpha`.
@@ -934,7 +934,7 @@ Dear ImGui is built to be efficient and scalable toward the needs for AAA-qualit
 Somewhat. You can alter the look of the interface to some degree: changing colors, sizes, padding, rounding, and fonts. However, as Dear ImGui is designed and optimized to create debug tools, the amount of skinning you can apply is limited. There is only so much you can stray away from the default look and feel of the interface. Dear ImGui is NOT designed to create a user interface for games, although with ingenious use of the low-level API you can do it.
 
 A reasonably skinned application may look like (screenshot from [#2529](https://github.com/ocornut/imgui/issues/2529#issuecomment-524281119)):
-![minipars](https://user-images.githubusercontent.com/314805/63589441-d9794f00-c5b1-11e9-8d96-cfc1b93702f7.png)
+
 
 ##### [Return to Index](#index)
 
